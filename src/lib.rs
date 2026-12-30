@@ -48,7 +48,10 @@ pub struct Network(Connection);
 impl Network {
     pub fn open(path: &str) -> Result<Self> {
         let db = Connection::open(path)?;
-        db.execute_batch("CREATE TABLE IF NOT EXISTS grants(owner TEXT,peer TEXT,PRIMARY KEY(owner,peer));
+        db.execute_batch("PRAGMA journal_mode=WAL;
+ PRAGMA synchronous=FULL;
+ PRAGMA busy_timeout=3000;
+ CREATE TABLE IF NOT EXISTS grants(owner TEXT,peer TEXT,PRIMARY KEY(owner,peer));
  CREATE TABLE IF NOT EXISTS mailbox(seq INTEGER PRIMARY KEY AUTOINCREMENT,origin TEXT NOT NULL,target TEXT NOT NULL,id TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending',UNIQUE(origin,id));
  CREATE INDEX IF NOT EXISTS pending ON mailbox(target,state,seq);")?;
         Ok(Self(db))

@@ -145,8 +145,9 @@ impl Core {
             "find" => {
                 let q = field(v, "q")?.trim().to_lowercase();
                 if self.net.domain.is_some() && remote(me, &q) {
+                    let name = q.split_once('@').map(|(n, _)| n).unwrap_or(&q);
                     return Ok(
-                        json!([{"address":q,"name":q.split_once('@').unwrap().0,"bio":"Remote address. Account existence is private until both sides agree."}]),
+                        json!([{"address":q,"name":name,"bio":"Remote address. Account existence is private until both sides agree."}]),
                     );
                 }
                 return Ok(json!(rows(&self.db,"SELECT json_object('address',address,'name',label,'bio',bio) FROM people p WHERE address<>?1 AND ((listed=1 AND (instr(lower(label),?2)>0 OR instr(address,?2)>0)) OR address=?2) AND NOT EXISTS(SELECT 1 FROM contacts WHERE owner=p.address AND peer=?1 AND state='blocked') ORDER BY label LIMIT 60",params![me,q])?));

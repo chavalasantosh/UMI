@@ -296,7 +296,8 @@ fn main() -> Result<(), String> {
                     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port))
                         .await
                         .map_err(|_| "Cannot bind")?;
-                    println!("{}", listener.local_addr().unwrap());
+                    let addr = listener.local_addr().map_err(|_| "Cannot read bound address")?;
+                    println!("{addr}");
                     axum::serve(listener, app)
                         .await
                         .map_err(|_| "Server stopped".into())

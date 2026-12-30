@@ -207,7 +207,7 @@ async fn main() -> Result<()> {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .map_err(|_| INTERNAL)?;
-    let host = listener.local_addr().unwrap().to_string();
+    let host = listener.local_addr().map_err(|_| INTERNAL)?.to_string();
     let launch = uuid();
     let url = format!("http://{host}/#{launch}");
     let page = include_str!("messenger/index.html")

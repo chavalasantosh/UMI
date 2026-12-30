@@ -210,8 +210,12 @@ impl Network {
         }
         let locals: Vec<_> = addresses
             .iter()
-            .map(|a| (a.split_once('@').unwrap().0, uuid()))
-            .collect();
+            .map(|a| {
+                a.split_once('@')
+                    .map(|(local, _)| (local, uuid()))
+                    .ok_or(INTERNAL)
+            })
+            .collect::<Result<Vec<_>>>()?;
         let exe = if domain == "harbor" {
             "harbor"
         } else {

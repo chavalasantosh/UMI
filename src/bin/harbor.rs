@@ -190,7 +190,8 @@ async fn main() -> Result<(), &'static str> {
     for _ in 0..2 {
         tokio::spawn(outbox::work(users.clone(), queue.clone()));
     }
-    println!("{}", listener.local_addr().unwrap());
+    let addr = listener.local_addr().map_err(|_| "Cannot read bound address")?;
+    println!("{addr}");
     axum::serve(listener, app)
         .await
         .map_err(|_| "Server failed")

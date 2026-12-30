@@ -152,6 +152,7 @@ impl Lab {
     }
     pub fn launch(switch: &Path, provider: &Path, harbor: &Path) -> (Self, Gateway) {
         let dir = std::env::temp_dir().join(format!("umi-{}", Uuid::new_v4()));
+        #[allow(unused_mut)]
         let mut builder = std::fs::DirBuilder::new();
         #[cfg(unix)]
         {

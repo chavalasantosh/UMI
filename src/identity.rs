@@ -11,7 +11,7 @@ fn handle(v: &Value) -> Result<&str> {
     let h = field(v, "handle")?;
     let user = h.strip_suffix("@umi").ok_or(Error::Invalid)?;
     if !(3..=32).contains(&user.len())
-        || !user.bytes().next().unwrap().is_ascii_lowercase()
+        || user.bytes().next().is_none_or(|b| !b.is_ascii_lowercase())
         || !user
             .bytes()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')

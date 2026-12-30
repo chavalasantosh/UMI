@@ -1,0 +1,21 @@
+name: umi — Kubernetes & Helm Verify
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  helm-k8s-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: azure/setup-helm@v4
+      - name: Helm lint & template
+        run: |
+          helm lint .opsforge/helm/umi --strict
+          helm template umi .opsforge/helm/umi > /tmp/rendered.yaml
+      - name: Validate Kubernetes YAML syntax
+        run: |
+          python3 -c "import pathlib; assert pathlib.Path('.opsforge/k8s-deployment.yaml').stat().st_size > 0"

@@ -1,0 +1,140 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UMI · Local messaging lab</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6fa;color:#162441;font:16px/1.5 system-ui;margin:0}main{max-width:1080px;margin:auto;padding:32px 20px}header,.row,form{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #d4dce9;padding-bottom:16px}header b{letter-spacing:3px;font-size:22px}small,label{font-size:14px;color:#495973}h1{font-size:clamp(26px,4vw,38px);margin:24px 0 4px;letter-spacing:-1px}p{margin:0 0 20px}#panels{display:grid;grid-template-columns:1fr 1fr;gap:20px}article,aside{min-width:0;background:white;padding:22px;border-radius:18px;border:1px solid #d4dce9}article{--accent:#314fbd}article+article{--accent:#006c60}h2{margin:0;color:var(--accent)}.settings{display:flex;gap:14px;flex-wrap:wrap;margin:18px 0}input[type=checkbox]{accent-color:var(--accent)}.feed{height:300px;overflow:auto;border-block:1px solid #e2e9ef;padding:10px 0;display:flex;flex-direction:column;gap:10px}.feed:empty:after{content:"Messages will appear here";margin:auto;color:#66748b}.bubble{background:#edf1f7;border-radius:14px 14px 14px 3px;padding:9px 14px;max-width:88%;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.mine{background:var(--accent);color:white;align-self:flex-end;border-radius:14px 14px 3px 14px}.bubble span{display:block;font-size:12px;opacity:.86}form{margin:16px 0 8px}button,input[type=text]{border-radius:10px;font:inherit;padding:10px 13px}button{border:0;color:white;background:var(--accent);cursor:pointer}button:disabled{opacity:.5}input[type=text]{flex:1;min-width:0;border:1px solid #bcc7d8}.retry{background:none;padding:0;color:var(--accent);font-size:14px}aside{background:#14223a;color:#fff;margin:20px 0}#log{font:14px/1.8 monospace;color:#b8eddb;max-height:135px;overflow:auto;margin-top:8px}.notice{font-size:14px;color:#963810;min-height:22px} @media(max-width:680px){#panels{grid-template-columns:1fr}main{padding:18px 12px}article{padding:16px}}
+.power{background:#fff;color:#006c60;border:1px solid #006c60;padding:5px 10px;font-size:14px}.power:disabled{opacity:.6}.offline{background:#fff7e7;border-color:#dba751}.offline .connection{color:#8c4d00;font-weight:600}button:disabled{cursor:default}.network{background:#e5efff;padding:12px 18px;margin-bottom:16px;border-radius:12px;--accent:#203566}.network.down{background:#fff0c8;color:#704408}.network button{font-size:14px}.network strong{font-size:15px}
+.resume{margin-top:6px;background:#fff;color:var(--accent);padding:4px 9px;font-size:13px}.bubble{flex-shrink:0}.bubble span{opacity:1}.feed{scrollbar-width:thin}</style><main><header><b>UMI</b><button id="saved">Saved chats</button><small>LOCAL LAB &nbsp; / &nbsp; v0.16</small></header>
+<h1>Two providers, one conversation</h1><p>Enable messaging on both sides, then send a message. Stop the switch to queue messages locally, then restart it to watch delivery.</p>
+<div class="row network"><strong id="state">Checking switch…</strong><button id="toggle" disabled>Stop switch</button></div>
+<div id="panels"></div>
+<aside><strong>Switch activity</strong><div id="log" role="log"></div></aside>
+<small>Orbit uses the original gateway. Harbor signs its requests independently. Both use one Rust switch on this laptop. Local plaintext only. Use made-up messages. Live history clears on exit. Save a copy to keep it. Acknowledged means the receiving app confirmed delivery. Press Enter in the terminal to end the session.</small></main>
+<script>
+const token=location.hash.slice(1),names=['Orbit','Harbor'],log=document.querySelector('#log')
+function note(s){let d=document.createElement('div');d.textContent=new Date().toLocaleTimeString()+'  '+s;log.prepend(d);if(log.children.length>60)log.lastChild.remove()}
+async function call(side,op,params={}){
+ let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','x-lab':token},body:JSON.stringify({side,op,...params})})
+ if(!r.ok)throw Error(r.status===403?'Blocked. Enable messaging on both sides.':r.status===400?'Check message length (4096 UTF-8 bytes maximum).':'Request failed ('+r.status+')')
+ return r.json()
+}
+let connected=true,switchBusy=false
+const toggle=document.querySelector('#toggle'),state=document.querySelector('#state'),updates=[]
+async function changeSwitch(allow){
+ switchBusy=true;toggle.disabled=true
+ updates.forEach(update=>update())
+ try{
+  const result=await call('a','switch',{allow})
+  connected=result.online
+  state.textContent=connected?'Switch online':'Switch offline · outgoing messages stay on this laptop'
+  toggle.textContent=connected?'Stop switch':'Start switch'
+  state.parentElement.classList.toggle('down',!connected)
+  if(allow!==undefined)note(connected?'Switch restarted · sending queued messages':'Switch stopped · both gateways can queue messages')
+ }catch(e){note(allow===false?'Enable both permissions and start Harbor before stopping the switch.':e.message)}
+ finally{switchBusy=false;toggle.disabled=false;updates.forEach(update=>update())}
+}
+toggle.onclick=()=>changeSwitch(!connected)
+names.forEach((name,i)=>{
+ let side=i?'b':'a',other=names[1-i],box=document.createElement('article')
+ box.innerHTML='<div class="row"><h2>'+name+'</h2><small>'+side+'@'+name.toLowerCase()+'</small></div><div class="settings"><label><input type="checkbox" class="grant"> Allow '+other+'</label><label><input type="checkbox" class="pause"> Pause inbox</label></div><div class="feed" role="log"></div><form><input type="text" aria-label="From '+name+'" placeholder="Message '+other+'" required><button>Send</button></form><div class="row"><small class="connection">Ready</small><button disabled class="retry">Retry last send</button></div><div class="notice" role="status"></div>'
+ document.querySelector('#panels').append(box)
+ const q=s=>box.querySelector(s),grant=q('.grant'),pause=q('.pause'),feed=q('.feed'),input=q('[type=text]'),retry=q('.retry'),lines=new Map()
+ let last,busy=false,locked=false,online=false,changing=false
+ let loaded=false
+ let granting=false
+ const power=document.createElement('button')
+ power.className='power'
+ power.disabled=true
+ if(i)box.querySelector('.settings').append(power)
+ updates.push(refresh)
+ function refresh(){
+   grant.disabled=!loaded||!online||changing||granting||switchBusy||!connected
+   q('form button').textContent=connected?'Send':'Queue'
+
+   box.classList.toggle('offline',!online)
+   power.textContent=online?'Stop Harbor':'Start Harbor'
+   power.disabled=!loaded||changing||locked||busy||granting||switchBusy
+   input.disabled=pause.disabled=!online||changing
+   retry.disabled=switchBusy||!last||!online||changing||locked
+   q('form button').disabled=!loaded||switchBusy||!online||changing||locked
+   q('.connection').textContent=!online?'Provider offline':!connected?'Local queue active':pause.checked?'Inbox paused':'Ready'
+ }
+ power.onclick=async()=>{
+   changing=true;grant.disabled=true;refresh()
+   try{
+     let r=await call(side,'power',{allow:!online})
+     online=r.online;pause.checked=false
+     q('.notice').textContent=''
+     note(online?(connected?'Harbor restarted · checking pending messages':'Harbor restarted · waiting for switch'):(connected?'Harbor stopped · the switch can still store messages':'Harbor stopped · local queue retained'))
+   }catch(e){fail(e)}finally{changing=false;grant.disabled=!loaded||!online;refresh()}
+ }
+ function paint(item){
+   const {row,tag}=item
+   const label={Pending:'Stored by switch',Accepted:'Acknowledged',Queued:'Queued locally',Uncertain:'Delivery uncertain',Cancelled:'Cancelled',Received:'Received',Rejected:'Rejected'}
+   tag.textContent=(label[row.state]||row.state)+(row.seq?' · #'+row.seq:' · ticket '+row.ticket)
+   if(row.state==='Uncertain'){
+     const button=document.createElement('button')
+     button.className='resume';button.textContent='Resume retries'
+     button.onclick=async()=>{
+       button.disabled=true
+       try{
+         const result=await call(side,'retry_ticket',{seq:row.ticket})
+         row.state=result.state;paint(item);note(name+' resumed ticket '+row.ticket)
+       }catch(e){fail(e);button.disabled=false}
+     }
+     tag.append(document.createElement('br'),button)
+   }
+ }
+ function show(row){
+   const key=row.mine?'out-'+row.id:'in-'+row.seq
+   if(lines.has(key))return
+   const d=document.createElement('div'),tag=document.createElement('span')
+   d.className='bubble'+(row.mine?' mine':'');d.textContent=row.text;d.append(tag)
+   const item={row,tag};lines.set(key,item);paint(item);feed.append(d);feed.scrollTop=feed.scrollHeight
+ }
+ function fail(e){q('.notice').textContent=e.message;note(name+' · '+e.message)}
+ grant.disabled=true
+ Promise.all([call(side,'permission'),call(side,'history')]).then(([r,rows])=>{
+   for(const row of rows){
+     show(row)
+     if(row.mine)last={id:row.id,text:row.text,queued:!!row.ticket}
+   }
+   loaded=true;grant.checked=r.allow;online=r.online;refresh()
+ }).catch(fail)
+ grant.onchange=async()=>{granting=true;refresh();try{await call(side,'consent',{allow:grant.checked});note(name+(grant.checked?' allowed ':' withdrew permission for ')+other);q('.notice').textContent=''}catch(e){grant.checked=!grant.checked;fail(e)}finally{granting=false;refresh()}}
+ pause.onchange=()=>{q('.connection').textContent=!connected?'Local queue active':pause.checked?'Inbox paused':'Ready';note(name+(pause.checked?' paused its inbox':' resumed its inbox'))}
+ async function send(m,isRetry){
+ if(locked||changing||!online||switchBusy)return
+ locked=true;last=m;refresh()
+ try{
+ const queued=isRetry?!!m.queued:!connected||Array.from(lines.values()).some(x=>x.row.state==='Queued')
+ m.queued=queued
+ const r=await call(side,queued?'queue':'send',{id:m.id,text:m.text})
+ show(r)
+ note(name+' → '+other+' · '+(isRetry?'retry returned ':'')+(r.seq?'switch #'+r.seq:'local ticket '+r.ticket))
+ if(!isRetry&&input.value===m.text)input.value='';q('.notice').textContent=''}catch(e){fail(e)}finally{locked=false;refresh()}}
+ q('form').onsubmit=e=>{e.preventDefault();if(input.value.trim())send({text:input.value,id:crypto.randomUUID()},false)}
+ retry.onclick=()=>send(last,true)
+ let checking=false,cursor=0
+ setInterval(async()=>{
+   if(checking||changing||!online||switchBusy||!loaded)return
+   const waiting=Array.from(lines.values()).filter(({row})=>row.mine&&(row.state==='Queued'||(connected&&row.state==='Pending')))
+   if(!waiting.length)return
+   checking=true
+   try{
+    for(let n=0;n<Math.min(8,waiting.length);n++){
+      const item=waiting[cursor++%waiting.length],row=item.row
+      if(!online||changing||switchBusy)break
+      const r=await call(side,row.seq?'status':'ticket',{seq:row.seq||row.ticket})
+      if(r.state===row.state)continue
+      if(r.seq)row.seq=r.seq
+      row.state=r.state==='Submitted'?'Pending':r.state
+      paint(item)
+      note(name+' · '+item.tag.textContent)
+    }
+   }catch(e){if(online&&!changing&&!switchBusy)q('.notice').textContent=e.message}finally{checking=false}
+ },850)
+ setInterval(async()=>{if(busy||pause.checked||changing||!online||!connected||switchBusy)return;busy=true;refresh()
+ try{let rows=await call(side,'inbox');for(let row of rows){if(pause.checked)break;show({...row,mine:false,state:"Received"});await call(side,'ack',{seq:row.seq});note(name+' acknowledged #'+row.seq)}}catch(e){if(switchBusy||!connected)return;pause.checked=true;q('.connection').textContent='Inbox paused';fail(e)}finally{busy=false;refresh()}},750)
+})
+changeSwitch()
+note('Accounts registered · check permissions on both sides')
+</script>

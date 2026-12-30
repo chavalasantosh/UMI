@@ -1,0 +1,8 @@
+UMI-SWITCH/1
+lab
+b@harbor
+POST
+/v1/send
+1700000000
+00000000-0000-4000-8000-000000000001
+{"id":"1","text":"hi","to":"a@orbit"}

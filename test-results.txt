@@ -1,0 +1,185 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling umi-secure v0.1.0 (umi/secure)
+   Compiling umi v0.32.0 (umi)
+    Finished `test` profile [unoptimized] target(s) in 55.03s
+     Running unittests src/lib.rs (target/debug/deps/harbor_provider-c430b513662ac5f2)
+
+running 1 test
+test signed_fixture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/umi-6cfb3be29776429c)
+
+running 7 tests
+test offboarding_does_not_resurrect_old_routes ... ok
+test identity::tests::invalid_or_ambiguous_handles ... ok
+test directory::tests::legacy_history_cannot_be_claimed ... ok
+test identity::tests::concurrent_offers_and_expiry ... ok
+test directory::tests::stable_across_restart_and_retired_after_provider_removal ... ok
+test outbox::tests::lease_expiry_and_late_result ... ok
+test outbox::tests::bounded_retry_and_cancel ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running unittests src/bin/federation.rs (target/debug/deps/federation-832191fd7ef92093)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/harbor.rs (target/debug/deps/harbor-c68b1c12bdd9554c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/lab.rs (target/debug/deps/lab-dcf6591f16d2560c)
+
+running 5 tests
+test history::transcript_survives_retries_and_keeps_directions_separate ... ok
+test archive::tests::refuse_invalid_settings ... ok
+test history::retains_newest_five_hundred_and_isolates_sessions ... ok
+test archive::tests::expiry_boundary ... ok
+test archive::tests::reject_wrong_password_deletion_and_modified_retention ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.03s
+
+     Running unittests src/bin/messenger.rs (target/debug/deps/messenger-70405843b4133398)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/network.rs (target/debug/deps/network-da77f2d3da1beaf6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/provider.rs (target/debug/deps/provider-3515571a0b675559)
+
+running 2 tests
+test tests::port_rules ... ok
+test tests::retry_policy ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/switch.rs (target/debug/deps/switch-6fdcf7e1068b4901)
+
+running 2 tests
+test tests::account_scoped_wakeups_and_cleanup ... ok
+test capacity_tests::bounded_checkout_recovers_after_timeout ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running unittests src/main.rs (target/debug/deps/umi-7e3f2505817dffce)
+
+running 2 tests
+test telegram::tests::authorization_replay_and_unlink ... ok
+test telegram::tests::api_roundtrip_and_backoff ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/identity.rs (target/debug/deps/identity-1031e017fe8fe8ad)
+
+running 2 tests
+test one_id_first_contact ... ok
+test portable_address ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/interop.rs (target/debug/deps/interop-f2cb6b60624d1c89)
+
+running 3 tests
+test lost_response_then_sender_restart ... ok
+test swapped_implementations ... ok
+test two_implementations ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/network.rs (target/debug/deps/network-83a52e16904b407c)
+
+running 7 tests
+test all_six_directions_and_isolation ... ok
+test live_enrollment_rotation_and_removal ... ok
+test independent_gateways ... ok
+test sdk_private_directory_and_retirement ... ok
+test offline_outbox_recovery_and_consent_generation ... ok
+test harbor_recovers_queue_and_rejects_stale_consent ... ok
+test websocket_replay_isolation_and_recovery ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.48s
+
+     Running tests/postgres.rs (target/debug/deps/postgres-a99ef600b1403af6)
+
+running 1 test
+test shared_switch ... ignored, isolated PostgreSQL instance required
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/providers.rs (target/debug/deps/providers-42c4188408cafd84)
+
+running 4 tests
+test consent_and_identity ... ok
+test expired_invites_and_retired_keys_fail ... ok
+test revocation ... ok
+test durable_and_idempotent ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+
+     Running tests/secure.rs (target/debug/deps/secure-fc39f9cb9aa191e1)
+
+running 3 tests
+test boundaries_and_wrong_sender ... ok
+test rejects_untrusted_credentials ... ok
+test encrypted_over_two_gateways ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/signatures.rs (target/debug/deps/signatures-d639881c2a0c2d4b)
+
+running 1 test
+test signature_scope_and_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/umi_sdk-a331f67cee1b665e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/umi_secure-5418906a7b300e01)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests harbor_provider
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests umi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests umi_sdk
+
+running 3 tests
+test sdk/src/lib.rs - (line 28) - compile ... ok
+test sdk/src/lib.rs - (line 7) - compile ... ok
+test sdk/src/lib.rs - (line 41) - compile ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests umi_secure
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

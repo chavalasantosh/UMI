@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UMI · Local relay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:#152338;font:16px system-ui;--ink:#244dc1}
+main{max-width:730px;margin:auto;height:100dvh;display:flex;flex-direction:column;padding:20px 14px}
+header,form,nav{display:flex;align-items:center;gap:12px}nav{justify-content:space-between;margin:0 4px 18px;font-size:13px}
+strong{font-size:21px;letter-spacing:2px}section{background:white;border:1px solid #dce3eb;box-shadow:0 8px 32px #2634610c;border-radius:20px;display:flex;flex-direction:column;min-height:0;flex:1}
+header,form{padding:18px;border-bottom:1px solid #e6eaf0}form{border:0;border-top:1px solid #e6eaf0}
+#avatar{background:var(--ink);color:white;border-radius:50%;padding:12px;width:46px;text-align:center}
+small,footer{color:#536377;font-size:13px}#log{overflow:auto;padding:20px;flex:1}
+article{width:fit-content;max-width:85%;margin:12px 0;background:#eff3f8;padding:12px 16px;border-radius:15px 15px 15px 3px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mine{background:var(--ink);color:white;margin-left:auto;border-radius:15px 15px 3px}
+time{display:block;font-size:11px;opacity:.82;margin-top:6px}
+input,button{font:inherit;padding:13px;border-radius:12px;border:1px solid #ced6e1}
+input{min-width:0;flex:1}button{background:var(--ink);color:white;border:0;cursor:pointer}button:disabled{opacity:.5}
+footer{text-align:center;padding:12px 0 0}#empty{text-align:center;margin-top:15vh;color:#536377}
+</style>
+<style>
+#pair{padding:15px;background:#f5f8fc;overflow:auto}#pair p{margin:0 0 12px}
+#pair input{width:100%;font:14px monospace;margin:6px 0}
+#pair button,#stop{font-size:14px;padding:10px}#stop{margin-left:auto;background:#fceae8;color:#91271a}
+#log{min-height:60px}#empty{margin:22px auto}header{gap:9px;padding:12px}
+#notice{color:#952315;padding:0 10px;font-size:14px}
+</style>
+<main><nav><strong>UMI</strong><span id="identity">Local providers</span></nav>
+<section><header><b id="avatar">↗</b><div><b id="peer">Connecting…</b><br><small id="status">Checking access</small></div><button id="stop" hidden>Revoke</button></header>
+<div id="telegram" hidden style="padding:10px;background:#eef6ff">
+<button id="tg" style="padding:7px;font-size:14px">Link Telegram</button>
+<small id="tgInfo">Only link your own private bot chat. Future incoming text will be forwarded.</small>
+<input id="command" hidden readonly style="width:100%;font-size:13px" aria-label="Private Telegram command">
+</div>
+<div id="notice" role="alert"></div>
+<div id="pair" hidden>
+<p>One person creates an invite. The other pastes it here to allow two-way messages.</p>
+<button id="create">Create invite</button>
+<input id="code" placeholder="Paste invitation code" aria-label="Invitation code" autocomplete="off">
+<button id="join">Accept invite</button>
+<small id="hint"></small></div>
+<div id="log" role="log"><div id="empty">No messages yet</div></div>
+<form><input aria-label="Message" placeholder="Write a message" required autocomplete="off"><button disabled>Send</button></form></section>
+<footer>Local demo · Plaintext on disk · Use test messages only</footer></main>
+<script>
+const $=s=>document.querySelector(s),box=$('form input'),btn=$('form button'),log=$('#log'),code=$('#code');
+const key=location.hash.slice(1)||sessionStorage.getItem('key');
+if(key){sessionStorage.setItem('key',key);history.replaceState(null,'','/')}
+let peer,pending,sending=false,cursor=0,queued=false,paired=false,version=0;
+const labels={accepted:'Accepted by peer server',received:'Received',queued:'Queued',cancelled:'Cancelled locally',rejected:'Rejected'};
+async function api(path,body){
+ const r=await fetch('/v1/'+path,{cache:'no-store',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},method:body?'POST':'GET',body:body&&JSON.stringify(body)});
+ if(!r.ok)throw Error(({401:'Reopen the current terminal link.',403:'Invalid or expired invite, or route unavailable.',409:'Cancel any existing invitation before joining.',502:'Peer offline. Try again.'})[r.status]||'Request failed ('+r.status+')');
+ return r.json()
+}
+function resetCode(){
+ code.value='';code.readOnly=false;$('#join').hidden=false;$('#hint').textContent='';
+}
+async function action(name){
+ try{
+ $('#notice').textContent='';
+ const result=await api(name,name==='join'?{code:code.value.trim()}:{});
+ version++;
+ if(name==='invite'){
+ code.value=result.code;code.readOnly=true;code.select();$('#join').hidden=true;
+ $('#hint').textContent='Copy this code to the other tab within 5 minutes.';
+ }else resetCode()
+ }catch(e){$('#notice').textContent=e.message}
+}
+$('#create').onclick=()=>action('invite');
+$('#join').onclick=()=>action('join');
+$('#stop').onclick=()=>action('revoke');
+let linked=false;
+$('#tg').onclick=async()=>{
+ try{
+ const result=await api(linked?'telegram/unlink':'telegram/link',{});
+ if(result.command){
+ $('#command').hidden=false;$('#command').value=result.command;$('#command').select();
+ $('#tgInfo').textContent='Send this once in your private bot chat within 5 minutes.';
+ }
+ }catch(e){$('#notice').textContent=e.message}
+};
+async function poll(){
+ const v=version;
+ try{
+ const page=await api('messages?after='+cursor);
+ if(v!==version)return;
+ peer=page.peer;
+ if(paired!==page.paired){
+ resetCode();pending=null;box.readOnly=false;btn.textContent='Send';
+ if(!page.paired)box.value='';
+ $('#notice').textContent='';
+ }
+ paired=page.paired;
+ $('#telegram').hidden=!paired||!page.telegram_enabled;
+ linked=page.telegram_linked;
+ $('#tg').textContent=linked?'Unlink Telegram':'Link Telegram';
+ if(linked||!paired){$('#command').hidden=true;$('#command').value=''}
+ if(linked)$('#tgInfo').textContent='Linked · Incoming texts go to Telegram.';
+ else if($('#command').hidden)$('#tgInfo').textContent='Link only your own private bot chat. Future incoming texts will be forwarded.';
+ $('#pair').hidden=paired;
+ $('#stop').hidden=false;
+ $('#stop').textContent=paired?'Revoke':'Reset';
+ $('#identity').textContent='You · '+page.me;
+ $('#peer').textContent=peer;
+ $('#avatar').textContent=peer[0].toUpperCase();
+ if(page.me.endsWith('@harbor'))document.body.style.setProperty('--ink','#08665c');
+ document.title=page.me+' · UMI';
+ $('#status').textContent=paired?'Linked · '+page.queued+' queued':'Unlinked';
+ btn.disabled=sending||!paired;box.disabled=!paired;
+ for(const m of page.messages){
+ $('#empty').hidden=true;
+ let a=document.getElementById('row'+m.seq);
+ const fresh=!a;
+ if(fresh){a=document.createElement('article');a.id='row'+m.seq;log.append(a)}
+ a.textContent=m.text;
+ if(m.sender===page.me)a.className='mine';
+ const t=document.createElement('time');
+ t.textContent=labels[m.state]+' · '+new Date(m.created*1000).toLocaleTimeString();
+ a.append(t);if(fresh)log.scrollTop=log.scrollHeight;
+ if(!queued&&m.state!=='queued')cursor=m.seq;else queued=true;
+ }
+ queued=false;
+ }catch(e){$('#status').textContent=e.message;btn.disabled=true}
+ finally{setTimeout(poll,500)}
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault();
+ if(sending||!paired||!box.value.trim())return;
+ if(new TextEncoder().encode(box.value).length>4096){alert('Limit text to 4096 UTF-8 bytes.');return}
+ pending??={id:crypto.randomUUID(),to:peer,text:box.value};
+ sending=btn.disabled=box.readOnly=true;
+ try{await api('messages',pending);box.value='';pending=null;box.readOnly=false;btn.textContent='Send';$('#notice').textContent='';box.focus()}
+ catch(e){$('#notice').textContent=e.message;btn.textContent='Retry'}
+ finally{sending=btn.disabled=false}
+};
+poll()
+</script></html>

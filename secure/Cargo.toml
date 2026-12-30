@@ -1,0 +1,14 @@
+[package]
+name = "umi-secure"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.94"
+publish = false
+
+[dependencies]
+openmls = "=0.10.0"
+openmls_basic_credential = "=0.7.0"
+openmls_rust_crypto = "=0.7.0"
+base64 = "0.22"
+umi-sdk = { path = "../sdk" }
+uuid = { version = "=1.18.1", features = ["v4"] }

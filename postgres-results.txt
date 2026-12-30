@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+    Finished `test` profile [unoptimized] target(s) in 0.26s
+     Running tests/postgres.rs (target/debug/deps/postgres-a99ef600b1403af6)
+
+running 1 test
+Independent conversation completed on the same switch while another send was held.
+32 concurrent submissions across two switches were all visible in sequence order.
+12 concurrent send/withdrawal races left no pending deliveries.
+Cross-switch wakeup and delivery took 25.293728ms
+Original gateway survived switch loss, deduplicated retries and received a live reply.
+Concurrent requests using a replacement key produced one activation.
+test shared_switch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.30s
+
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+PostgreSQL restart preserved the provider audit log.
+waiting for server to shut down.... done
+server stopped

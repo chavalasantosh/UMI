@@ -1,0 +1,37 @@
+[package]
+name="umi"
+default-run="switch"
+version="0.32.0"
+edition="2021"
+rust-version="1.88"
+
+[dependencies]
+axum={version="0.8",features=["ws"]}
+tokio={ version="1", features=["rt-multi-thread","macros","net","sync","time"] }
+rusqlite={version="0.35",features=["bundled"]}
+serde={version="1",features=["derive"]}
+uuid={version="=1.18.1",features=["v4"]}
+reqwest={version="0.12",default-features=false,features=["json","rustls-tls"]}
+serde_json="1"
+
+postgres={version="0.19",features=["with-serde_json-1"]}
+ring="0.17"
+base64="0.22"
+umi-sdk={path="sdk"}
+harbor-provider={path="interop"}
+
+[workspace]
+exclude=["upstream/*"]
+members=["sdk","interop","secure"]
+resolver="2"
+
+[dev-dependencies]
+umi-secure = {path="secure"}
+
+[patch.crates-io]
+openmls = { path = "upstream/openmls" }
+openmls_basic_credential = { path = "upstream/openmls_basic_credential" }
+openmls_memory_storage = { path = "upstream/openmls_memory_storage" }
+openmls_rust_crypto = { path = "upstream/openmls_rust_crypto" }
+openmls_serialization_helpers = { path = "upstream/openmls_serialization_helpers" }
+openmls_traits = { path = "upstream/openmls_traits" }

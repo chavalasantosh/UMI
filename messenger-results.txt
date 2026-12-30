@@ -1,0 +1,5 @@
+Historical browser and API results from prior releases. For 0.32 see test-results.txt and secure-results.txt.
+Prior 0.30 regression results. See test-results.txt and browser-results.txt for 0.31.
+Passed: four accounts, three namespaces, eight directions, deduplication, visibility, consent, blocking, pins, stars, drafts, offline restart, receipts and session invalidation.
+PASS: 3 isolated account stores, 6 directions, request and acceptance, session boundaries, provider outage, unaffected route, single offline delivery, block, fresh consent, restart and interrupted block recovery.
+PASS: manual public-key approval accepted the enrolled signer and rejected a second signer claiming the same namespace.

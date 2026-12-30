@@ -1,0 +1,160 @@
+<style>
+#portable{width:min(950px,96vw);padding:0;max-height:94dvh;overflow:auto}
+#portable .bar{padding:16px 22px;border-bottom:1px solid var(--edge)}
+#portable .columns{display:grid;grid-template-columns:minmax(260px,34%) minmax(0,1fr)}
+#portable .side{border-right:1px solid var(--edge);padding:20px;overflow-wrap:anywhere}
+#portable .screen{background:var(--base);padding:24px;min-height:410px;overflow-wrap:anywhere}
+#portable .stack{align-content:start;gap:13px;min-width:0}
+#portable .cardid{background:var(--rail);color:white;border-radius:17px;padding:18px;display:grid;gap:9px}
+#portable .cardid small{color:#bbdfde}#portable .cardid strong{font-size:21px}
+#portable .cardid code{font-size:12px;color:#bdfae7}
+#portable #uPeople{display:grid;gap:5px;overflow-y:auto;max-height:35vh}
+#uPeople button{text-align:left;background:var(--paper)}
+#uPeople button:hover,#uPeople button.active{background:var(--tint)}
+#uFeed{height:clamp(200px,44vh,465px);overflow-y:auto}
+#uError{color:var(--danger);padding:0 20px}#uError:not(:empty){padding:14px 20px}
+#portable input{flex:1;min-width:0}
+#uStart{padding:26px;max-width:640px;margin:auto}
+#uStart details,#portable .box{border:1px solid var(--edge);border-radius:14px;padding:16px;background:var(--paper)}
+#portable summary{cursor:pointer;font-weight:600}
+#portable details>div{margin-top:15px}
+#uCode{font-family:monospace}
+@media(max-width:700px){#portable .columns{display:block}#portable .side{padding:12px;border:0}#portable .screen{padding:14px;min-height:auto}#portable #uPeople{max-height:140px}#uFeed{height:34dvh}}
+</style>
+<dialog id="portable" aria-labelledby="uTitle">
+<div class="bar row spread"><h2 id="uTitle">Universal ID</h2><div class="row"><button id="uHome">Refresh</button><button id="uClose">Close</button></div></div>
+<div role="alert" id="uError"></div>
+<div id="uStart" class="stack">
+<h2>Keep one address across providers</h2>
+<p>Signed in as <strong id="uEndpoint"></strong>. Create a permanent handle or move one here. Each account can hold one identity.</p>
+<form id="uClaim" class="row"><input aria-label="New universal handle" id="uName" placeholder="santosh@umi" required><button class="primary">Claim</button></form>
+<small>Use 3–32 lowercase letters, digits or underscores. Start with a letter. Claims cannot be renamed or deleted in this build.</small>
+<details id="uTake"><summary>Move an existing ID here</summary><div class="stack">
+<form class="row" id="uOffer"><input id="uExisting" aria-label="Existing handle" required placeholder="santosh@umi"><button class="primary">Get code</button></form>
+<div id="uProof" hidden class="stack"><label>Private code · valid for five minutes<input id="uCode" readonly></label><small>On your current account choose Move ID and enter this account address and code. Keep both windows open.</small><button id="uCancel">Cancel code</button></div>
+</div></details>
+<small>Use fictional data. Universal conversations are stored in plaintext on the local switch. Their contacts and blocks are separate from provider chats.</small></div>
+<div id="uPanel" class="columns" hidden>
+<div class="side stack"><div class="cardid"><small>UNIVERSAL ADDRESS</small><strong id="uHandle"></strong><small id="uRoute"></small><code id="uId"></code></div>
+<div class="row"><button id="uMove">Move ID</button><button id="uLog">History</button></div>
+<button class="primary" id="uNew">New message</button>
+<div id="uPeople"></div><small>These contacts and blocks follow your UMID. Provider chats stay separate.</small></div>
+<div class="screen stack" id="uView"></div>
+</div></dialog>
+<script>
+;(()=>{
+ const box=$('portable'),view=$('uView')
+ let draftEvent=null,identity=null,selection='',version=0,locked=false,contacts=[],prev='',pending=null
+ const normalize=s=>s.trim().toLowerCase().replace(/(@umi)?$/,'@umi')
+ const call=(action,extra={})=>api('identity',{command:{action,id:identity?.id,revision:identity?.revision,...extra}})
+ function reset(){
+  identity=null;draftEvent=null;selection='';contacts=[];prev='';pending=null;view.replaceChildren()
+  for(const id of ['uCode','uName','uExisting','uHandle','uRoute','uId','uError','uPeople']){
+   const el=$(id);if(el.tagName==='INPUT')el.value='';else el.textContent=''
+  }
+  $('uProof').hidden=true;$('uTake').open=false
+ }
+ async function task(fn){
+  if(locked||!box.open)return
+  locked=true;$('uError').textContent=''
+  try{await fn()}catch(e){$('uError').textContent=e.message+' Refresh to check the current identity.'}
+  finally{locked=false;if(!box.open)reset()}
+ }
+ const submit=(id,fn)=>$(id).onsubmit=e=>{e.preventDefault();task(fn)}
+ function placeholder(){
+  selection='';version++
+  view.innerHTML=`<h2>New message</h2><form id="uCompose" class="stack box">
+  <label>To<input aria-label="Universal ID" placeholder="sanju@umi" required id="uPeer" maxlength="36"></label>
+  <label>Message<textarea id="uFirst" rows="5" required maxlength="4096" placeholder="Write a message"></textarea></label>
+  <small>First time messaging? They see your ID first. Your message stays hidden until they accept.</small>
+  <button class="primary">Send</button></form><small>Local switch · plaintext · test data only</small>`
+  submit('uCompose',async()=>{
+   const handle=normalize($('uPeer').value),text=$('uFirst').value
+   const contact=contacts.find(c=>c.handle===handle)
+   if(contact?.state==='outgoing')throw Error('You already have a pending request. Wait for a response.')
+   if(contact?.state==='incoming')throw Error('Open their request and accept it before replying.')
+   if(!/^[a-z][a-z0-9_]{2,31}@umi$/.test(handle)||handle===identity.handle)throw Error('Enter another person’s ID, such as sanju@umi.')
+   if(!text.trim()||new TextEncoder().encode(text).length>4096)throw Error('Enter 1–4096 bytes of text.')
+   if(draftEvent?.handle!==handle||draftEvent.text!==text)draftEvent={handle,text,event:crypto.randomUUID()}
+   const result=await call('compose',draftEvent)
+   if(result.state==='cancelled')throw Error('This message was cancelled.')
+   draftEvent=null
+   if(!box.open)return
+   selection=handle;view.dataset.state='submitted'
+   view.innerHTML='<p>Submitted. Checking status…</p>'
+   await home()
+  })
+ }
+ $('uNew').onclick=()=>{if(!locked)placeholder()}
+ async function home(){
+  const r=await call('home')
+  if(!box.open)return
+  const changed=(identity?.id!==r.identity?.id||identity?.revision!==r.identity?.revision)
+  if(changed){reset();placeholder()}
+  identity=r.identity;$('uStart').hidden=!!identity;$('uPanel').hidden=!identity
+  $('uEndpoint').textContent=data.profile.address
+  if(!identity)return
+  $('uId').textContent=identity.id;$('uHandle').textContent=identity.handle
+  $('uRoute').textContent=identity.account+' · revision '+identity.revision
+  contacts=r.contacts
+  $('uLog').onclick=()=>{if(locked)return;selection='';version++;view.innerHTML='<h2>Account history</h2>'+r.history.map(h=>'<div class="box"><strong>'+esc(h.account)+'</strong><small>Revision '+h.revision+' · '+new Date(h.stamp*1000).toLocaleString()+'</small></div>').join('')}
+  const labels={connected:'Connected',blocked:'Blocked',incoming:'Wants to chat',outgoing:'Request sent'}
+  const list=contacts.map(c=>'<button data-umid="'+esc(c.handle)+'" class="'+(selection===c.handle?'active':'')+'">'+esc(c.handle)+'<small>'+labels[c.state]+(c.unread?' · '+c.unread+' unread':'')+'</small></button>').join('')
+  if($('uPeople').innerHTML!==list)$('uPeople').innerHTML=list
+  if(selection){
+   const c=contacts.find(p=>p.handle===selection)
+   if(!c)placeholder()
+   else if(view.dataset.state!==c.state)await open(c)
+   else if(c.state==='connected')await feed()
+  }
+ }
+ async function open(c){
+  version++;selection=c.handle;prev='';pending=null;view.dataset.state=c.state
+  const actions={incoming:['accept','disconnect','block'],connected:['disconnect','block'],blocked:['unblock'],outgoing:['disconnect','block']}
+  view.innerHTML='<div class="row spread" style="flex-wrap:wrap"><h2>'+esc(selection)+'</h2><div class="row">'+actions[c.state].map(a=>'<button data-ua="'+a+'">'+(a==='disconnect'&&c.state!=='connected'?'Dismiss':a[0].toUpperCase()+a.slice(1))+'</button>').join('')+'</div></div>'
+  if(c.state==='outgoing')view.insertAdjacentHTML('beforeend','<div class="box stack"><strong>Waiting for acceptance</strong><p>Your message will appear automatically when they accept. Dismiss to cancel.</p></div>')
+  if(c.state==='incoming')view.insertAdjacentHTML('beforeend','<div class="box stack"><strong>Message request</strong><p>Accept to see any waiting message. Dismiss to cancel this request.</p></div>')
+  if(c.state!=='connected')return
+  view.insertAdjacentHTML('beforeend','<div id="uFeed"></div><form class="row" id="uChat"><input required id="uText" aria-label="Universal message" placeholder="Message '+esc(selection)+'"><button class="primary">Send</button></form><small>Latest 50 messages · plaintext on this switch</small>')
+  submit('uChat',async()=>{
+   const text=$('uText').value
+   if(!pending||pending.text!==text)pending={event:crypto.randomUUID(),text}
+   await call('send',{handle:selection,...pending})
+   pending=null;if($('uText')?.value===text)$('uText').value=''
+   await feed()
+  })
+  await feed()
+ }
+ async function feed(){
+  const tag=version,handle=selection
+  const {messages}=await call('thread',{handle})
+  if(!box.open||tag!==version||!$('uFeed'))return
+  const html=messages.map(m=>'<div class="msg '+(m.mine?'out':'')+'"><div class="bubble">'+esc(m.text)+'<small>'+clock(m.stamp)+(m.mine?' · '+esc(m.state):'')+'</small></div></div>').join('')
+  if(prev!==html){prev=html;$('uFeed').innerHTML=html;$('uFeed').scrollTop=$('uFeed').scrollHeight}
+  for(const m of messages)if(!m.mine&&m.state==='sent'&&box.open&&tag===version)await call('ack',{handle,seq:m.seq})
+ }
+ $('uPeople').onclick=e=>{const btn=e.target.closest('[data-umid]');if(btn)task(()=>open(contacts.find(c=>c.handle===btn.dataset.umid)))}
+ view.onclick=e=>{const action=e.target.dataset.ua;if(action)task(async()=>{
+  if(action!=='accept'&&!confirm(action+' '+selection+'?'))return
+  await call(action,{handle:selection});await home()
+ })}
+ submit('uClaim',async()=>{await call('claim',{handle:normalize($('uName').value)});await home()})
+ submit('uOffer',async()=>{const r=await call('offer',{handle:normalize($('uExisting').value)});$('uCode').value=r.code;$('uProof').hidden=false})
+ $('uCancel').onclick=()=>task(async()=>{await call('cancel_offer');$('uCode').value='';$('uProof').hidden=true})
+ $('uMove').onclick=()=>{
+  if(locked)return
+  selection='';version++
+  view.innerHTML='<h2>Move your ID</h2><p>Sign in to an account without a UMID. Open Universal ID there and choose Move an existing ID here.</p><form class="box stack" id="uTransfer"><label>New provider account<input id="uDest" required placeholder="santosh@meadow"></label><label>Code from the new account<input id="uToken" autocomplete="off" required></label><small>This transfers control and all universal conversations. You need access to the destination to move back.</small><button class="primary">Confirm move</button></form>'
+  submit('uTransfer',async()=>{
+   const destination=$('uDest').value.trim()
+   if(!confirm('Transfer '+identity.handle+' and its history to '+destination+'?'))return
+   await call('move',{destination,code:$('uToken').value.trim()});await home();$('uError').textContent='Moved to '+destination+'. Open that account to continue.'
+  })
+ }
+ $('uHome').onclick=()=>task(home)
+ $('umid').onclick=()=>{if(!locked){reset();box.showModal();task(home)}}
+ $('uClose').onclick=()=>box.close()
+ box.onclose=()=>{version++;reset()}
+ setInterval(()=>{if(box.open&&!locked&&!$('uError').textContent)task(home)},2000)
+})()
+</script>

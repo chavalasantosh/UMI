@@ -1,0 +1,13 @@
+[package]
+name="harbor-provider"
+version="0.14.0"
+edition="2021"
+rust-version="1.88"
+publish=false
+
+[dependencies]
+ring="0.17"
+base64="0.22"
+uuid={version="=1.18.1",features=["v4"]}
+reqwest={version="0.12",default-features=false,features=["json"]}
+serde_json="1"

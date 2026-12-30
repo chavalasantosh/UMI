@@ -1,0 +1,2 @@
+Historical browser and API results from prior releases. For 0.32 see test-results.txt and secure-results.txt.
+PASS: 3 accounts, 3 browser origins, UMID claim, approval, move, unchanged ID and handle, old node stopped, preserved messages, bidirectional Unicode and narrow layout.

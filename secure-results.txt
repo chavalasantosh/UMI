@@ -1,0 +1,20 @@
+Linux, Rust 1.94.0, Start-Secure.sh with two additional synthetic input lines.
+Messenger compatibility check with Rust 1.88.0 passed. Windows launcher not exercised.
+
+UMI / OpenMLS   •   temporary local session
+Two simulated users, one terminal. Test text only. Both endpoints print plaintext here.
+santosh@umi → sanju@umi
+Relay frame (233 bytes)  umi.mls1.d.AAEAAhBcWasM3_nn2uMS31jtPfaUAAAAAAAAA…
+Recipient opened  Hello from Orbit 👋
+
+sanju@umi → santosh@umi
+Relay frame (245 bytes)  umi.mls1.d.AAEAAhBcWasM3_nn2uMS31jtPfaUAAAAAAAAA…
+Recipient opened  నమస్తే from Harbor
+
+santosh@umi (Enter to exit) > Relay frame (215 bytes)  umi.mls1.d.AAEAAhBcWasM3_nn2uMS31jtPfaUAAAAAAAAA…
+Recipient opened  one test
+
+sanju@umi (Enter to exit) > Relay frame (215 bytes)  umi.mls1.d.AAEAAhBcWasM3_nn2uMS31jtPfaUAAAAAAAAA…
+Recipient opened  two test
+
+santosh@umi (Enter to exit) > 

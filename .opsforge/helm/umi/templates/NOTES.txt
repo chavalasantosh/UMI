@@ -1,0 +1,3 @@
+Deployed umi via Auto Docker Helm chart.
+Forward local traffic with:
+  kubectl port-forward svc/{{ include "umi.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}

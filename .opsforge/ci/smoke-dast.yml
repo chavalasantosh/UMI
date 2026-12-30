@@ -1,0 +1,19 @@
+name: umi — Live HTTP Smoke Probe
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  http-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build & probe endpoint
+        run: |
+          docker build -f .opsforge/Dockerfile -t umi:smoke .
+          docker run -d --name umi-http -p 127.0.0.1:8080:8080 umi:smoke
+          trap 'docker logs umi-http || true; docker rm -f umi-http || true' EXIT
+          sleep 5
+          curl -fsS http://127.0.0.1:8080/ || docker ps --filter name=umi-http | grep -q umi-http

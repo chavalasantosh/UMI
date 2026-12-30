@@ -1,0 +1,43 @@
+{
+  "files": {
+    "Dockerfile": "0d4bdbc017294d4b5eea3a1dba68f6a459b8d2599cb650ff8242b8527152b3af",
+    "Dockerfile.dockerignore": "8545c4fbf26d1169faad0a84d4f86e699bce4806cd61f3e27f62fab5bcde4ed2",
+    "INSTRUCTIONS.txt": "7291fe389d04f63706808816d3d8ba049e1ad88689119d1c28a36132a04fb86b",
+    "compose.yaml": "0bfbbf88c85f2561f937e6917e727d55f22338bae9c2c1f15d8c8f8f98573b72",
+    "github-ci.yml": "7d34c68e6f52a16306954ffc3993fcbc9d330a8d7ab08b8431e01f013952415e",
+    "k8s-deployment.yaml": "196e5f7a9a25016d728da1f7008d797868669323de8ce77162933752416d20f1"
+  },
+  "generator": "AutoInfra",
+  "runtime": {
+    "app_command": [
+      "/app/app"
+    ],
+    "batch": false,
+    "cpus": "0.5",
+    "execution_kind": "web",
+    "generated_arch": "amd64",
+    "gpu_capable": false,
+    "health_path": null,
+    "inferred_packages": [],
+    "memory": "512M",
+    "port_mappings": [
+      {
+        "container": 8080,
+        "host": 8080,
+        "service": "app"
+      }
+    ],
+    "ports": {
+      "app": 8080
+    },
+    "python_image": "rust:1.80-alpine",
+    "replicas": 1,
+    "requires_gpu": false,
+    "service_images": {},
+    "services": [
+      "app"
+    ]
+  },
+  "schema": 1,
+  "version": "3.0.0-rc10.1"
+}

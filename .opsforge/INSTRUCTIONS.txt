@@ -1,0 +1,50 @@
+AutoInfra 3.0 — local Docker, Kubernetes, Helm & CI infrastructure
+Entrypoint: src/main.rs
+Mode: base
+Framework: axum
+Execution: web
+App command: ["/app/app"]
+Health endpoint: (TCP only)
+Base image: rust:1.80-alpine
+
+From the project directory:
+  docker compose -f .opsforge/compose.yaml config -q
+  docker compose -f .opsforge/compose.yaml build
+  # Select the execution command appropriate for this project below.
+  docker compose -f .opsforge/compose.yaml ps --all
+  docker compose -f .opsforge/compose.yaml down
+
+Auto Docker keeps .opsforge/ output for compatibility with earlier releases.
+The generator does not install Docker, download LLM models,
+modify application code, or make the stack production-ready.
+Only web applications restart indefinitely. Batch jobs should use
+'job YES'; interactive CLI apps require foreground 'run YES' with a TTY.
+Environment variables are hints: your app must explicitly use them.
+Credentials should come from runtime secrets, never baked into images.
+Large model files (.gguf, .safetensors, .pt, .pth, .ckpt, .onnx)
+are excluded from image builds to protect against huge contexts.
+Use an explicit runtime mount or customize the ignore file if needed.
+Web-app health checks prove that the local TCP port accepts connections,
+not that an application endpoint or LLM model is ready.
+Adjust image versions and Python dependencies to suit your application.
+Optional 'deps infer' installs recognized imports without version pins,
+and must be reviewed; use requirements.txt or pyproject.toml for reliable builds.
+
+Published on 127.0.0.1 only:
+  app: host 8080 -> container 8080
+Run 'ports' in Auto Docker to check for possible host conflicts.
+
+Web application: docker compose -f .opsforge/compose.yaml up -d
+Inspect: docker compose -f .opsforge/compose.yaml logs --tail=100
+Then use Auto Docker 'verify' and test a real HTTP endpoint.
+
+Warnings:
+- Infrastructure is a local-development baseline, not a production-hardened deployment.
+- Portable bare-minimum resources applied (cpus=0.5, memory=512M). Increase or decrease in .opsforge/compose.yaml (deploy.resources), .opsforge/k8s-deployment.yaml, or .opsforge/helm/*/values.yaml.
+
+Resource Tuning Guide (Where to Increase or Decrease):
+- Current Baseline : cpus=0.5, memory=512M, replicas=1
+- Docker Compose   : .opsforge/compose.yaml -> services.app.deploy.resources.limits (cpus, memory) & deploy.replicas
+- Kubernetes       : .opsforge/k8s-deployment.yaml -> containers[0].resources (requests/limits) & spec.replicas
+- Helm Chart       : .opsforge/helm/umi/values.yaml -> resources (requests/limits) & replicaCount
+- CI/CD Pipelines  : .opsforge/ci/ (7 workflows: ci.yml, db-migrations-ci.yml, docker-build-scan.yml, k8s-helm-verify.yml, release-publish.yml, security-sast.yml, smoke-dast.yml)
